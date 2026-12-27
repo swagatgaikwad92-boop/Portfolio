@@ -23,31 +23,31 @@
   /* points on the hand image, as fractions of its size */
   const TIPS = { thumb: [0.052, 0.403], index: [0.342, 0.086], middle: [0.571, 0.034], ring: [0.752, 0.092], pinky: [0.942, 0.236], palm: [0.55, 0.64] };
 
-  /* ---------- paper typography ---------- */
-  const PALETTE = [["#2945d4", "#f5ead0"], ["#c4161c", "#f5ead0"], ["#f2b21b", "#fff6dd"], ["#f5ead0", "#0d1440"]];
+  /* ---------- cinematic typography ---------- */
   const welcome = $("#welcome"), portfolio = $("#portfolio");
 
-  function setWords(el, lines, order) {
+  function letters(parent, text, n = 0) {
+    [...text].forEach((c) => {
+      const s = document.createElement("span");
+      s.className = "ch";
+      s.dataset.c = s.textContent = c;
+      s._i = n++;
+      parent.appendChild(s);
+    });
+    return n;
+  }
+  function setWords(el, lines, kicker) {
     el.textContent = "";
     let n = 0;
-    lines.forEach((word) => {
+    lines.forEach((word, i) => {
       const line = document.createElement("span");
-      line.className = "line";
+      line.className = kicker && i === 0 ? "line kicker" : "line";
       line.setAttribute("aria-hidden", "true");
-      [...word].forEach((c) => {
-        const s = document.createElement("span");
-        const [col, edge] = PALETTE[order[n % order.length]];
-        s.className = "ch";
-        s.dataset.c = c;
-        s.textContent = c;
-        s.style.setProperty("--c", col);
-        s.style.setProperty("--edge", edge);
-        s._i = n++;
-        line.appendChild(s);
-      });
+      n = letters(line, word, n);
       el.appendChild(line);
     });
   }
+  letters($("#startBtn .word"), "START");
 
   function fit(el, maxW, maxH) {
     el.style.fontSize = "100px";
@@ -126,12 +126,12 @@
     $("#glow").style.transform = `translate(${tx}px,${tipY}px)`;
     $("#tip").style.transform = `translate(${tx}px,${tipY}px)`;
 
-    setWords(welcome, portrait ? ["WEL", "COME"] : ["WELCOME"], [0, 1, 2, 3, 0, 1, 2]);
+    setWords(welcome, portrait ? ["WEL", "COME"] : ["WELCOME"]);
     const l = welcome.querySelectorAll(".ch")[2];
     const hi = document.createElement("span");
     hi.className = "hindi"; hi.lang = "hi"; hi.textContent = "स्वागत";
     l.appendChild(hi);
-    setWords(portfolio, portrait ? ["MY", "PORT", "FOLIO"] : ["MY", "PORTFOLIO"], [3, 3, 2, 1, 3, 2, 0, 1, 3, 2, 1]);
+    setWords(portfolio, portrait ? ["MY", "PORT", "FOLIO"] : ["MY", "PORTFOLIO"], true);
     fit(welcome, W * 0.88, H * 0.66);
     fit(portfolio, W * 0.86, H * 0.78);
     /* the camera flies through the hole of the O */
@@ -205,13 +205,13 @@
     const wOn = p > 0.215 && zoom < 1;
     welcome.style.visibility = wOn ? "visible" : "hidden";
     if (wOn) {
-      welcome.style.transform = reduced ? "none" : `scale(${1 + 0.06 * seg(p, 0.3, 0.39) + Math.pow(zoom, 2.6) * 24})`;
+      welcome.style.transform = reduced ? "none" : `scale(${1 + 0.06 * seg(p, 0.3, 0.39) + Math.pow(zoom, 2.6) * 16})`;
       welcome.style.opacity = 1 - seg(zoom, reduced ? 0 : 0.62, 0.95);
+      welcome.style.setProperty("--shine", `${lerp(100, 0, seg(p, 0.27, 0.41))}%`);
       welcome.querySelectorAll(".ch").forEach((ch) => {
-        const t = out(seg(p, 0.22 + ch._i * 0.009, 0.29 + ch._i * 0.009));
-        const tilt = (ch._i % 2 ? 1 : -1) * (2 + (ch._i % 3));
+        const t = out(seg(p, 0.22 + ch._i * 0.007, 0.3 + ch._i * 0.007));
         ch.style.opacity = t;
-        ch.style.transform = reduced ? "none" : `translateY(${(1 - t) * 0.7}em) scale(${lerp(1.7, 1, t)}) rotate(${lerp(tilt * 6, tilt, t)}deg)`;
+        ch.style.transform = reduced ? "none" : `perspective(6em) translateY(${(1 - t) * 0.25}em) rotateX(${(1 - t) * -55}deg) scale(${lerp(1.35, 1, t)})`;
       });
     }
 
@@ -220,15 +220,14 @@
     const pOn = p > 0.465 && exit < 1;
     portfolio.style.visibility = pOn ? "visible" : "hidden";
     if (pOn) {
-      portfolio.style.transform = reduced ? "none" : `scale(${1 + 0.07 * seg(p, 0.56, 0.66) + Math.pow(exit, 2.4) * 9})`;
+      portfolio.style.transform = reduced ? "none"
+        : `perspective(1100px) rotateX(${lerp(16, 0, out(seg(p, 0.47, 0.6)))}deg) rotateY(${lerp(-9, 7, seg(p, 0.47, 0.7)) * (1 - exit)}deg) scale(${1 + 0.07 * seg(p, 0.56, 0.66) + Math.pow(exit, 2.4) * 9})`;
+      portfolio.style.setProperty("--shine", `${lerp(100, 0, seg(p, 0.54, 0.68))}%`);
       portfolio.style.opacity = 1 - seg(exit, reduced ? 0 : 0.45, 0.95);
       portfolio.querySelectorAll(".ch").forEach((ch) => {
-        const t = out(seg(p, 0.47 + ch._i * 0.0075, 0.535 + ch._i * 0.0075));
-        const tilt = (ch._i % 2 ? 1 : -1) * (1.5 + (ch._i % 3));
-        const side = ch._i % 2 ? 1 : -1;
+        const t = out(seg(p, 0.47 + ch._i * 0.006, 0.545 + ch._i * 0.006));
         ch.style.opacity = t;
-        ch.style.transform = reduced ? "none"
-          : `translate(${(1 - t) * side * 0.6}em,${(1 - t) * 0.5}em) scale(${lerp(0.15, 1, t)}) rotate(${lerp(side * 35, tilt, t)}deg)`;
+        ch.style.transform = reduced ? "none" : `perspective(5em) translateY(${(1 - t) * 0.35}em) rotateY(${(1 - t) * 70}deg) scale(${lerp(0.55, 1, t)})`;
       });
     }
   }
@@ -281,8 +280,7 @@
       $("#cliff").style.opacity = seg(p, 0.945, 0.99);
       $("#tip").disabled = p < 0.93;
     }
-    if (p > 0.86) stage.style.background = "#2945d4";
-    hs.style.background = p > 0.8 ? "#2945d4 var(--grain)" : "transparent";
+    hs.classList.toggle("lit", p > 0.8);
     $("#hint").style.opacity = 1 - seg(p, 0.01, 0.05);
   }
 
@@ -370,7 +368,11 @@
   let done = 0;
   const loaded = imgs.map((img) => new Promise((res) => {
     const finish = (ok) => {
-      if (!ok) img.parentElement.classList.add("missing");
+      if (!ok) {
+        img.parentElement.classList.add("missing");
+        img.parentElement.dataset.file = img.getAttribute("src").split("/").pop();
+        console.warn("Missing asset:", img.getAttribute("src"));
+      }
       load.textContent = `Gathering paper… ${Math.round((++done / imgs.length) * 100)}%`;
       res();
     };
@@ -378,7 +380,7 @@
     else { img.onload = () => finish(true); img.onerror = () => finish(false); }
   }));
   const fonts = document.fonts
-    ? Promise.all([document.fonts.load("100px Display"), document.fonts.load('700 20px Body', "Aस्वागत")]).catch(() => {})
+    ? Promise.all([document.fonts.load("100px Title"), document.fonts.load('700 20px Body', "Aस्वागत")]).catch(() => {})
     : Promise.resolve();
 
   layout(); scatter(); render(0);
